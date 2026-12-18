@@ -17,7 +17,6 @@
             --accent-purple: #8b5cf6;
             --status-ok: #10b981;
             --status-err: #ef4444;
-            --status-warn: #f59e0b;
         }
 
         * {
@@ -66,6 +65,7 @@
             margin-left: 24px;
             font-size: 0.95rem;
             transition: color 0.2s;
+            cursor: pointer;
         }
 
         nav a:hover {
@@ -151,7 +151,7 @@
 
         .features {
             list-style: none;
-            margin-bottom: 24px;
+            margin-bottom: 28px;
         }
 
         .features li {
@@ -170,86 +170,17 @@
             font-weight: bold;
         }
 
-        /* Блок мониторинга статуса iMYDisk */
-        .status-box {
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 14px;
-            padding: 14px 16px;
-            margin-bottom: 20px;
-            font-size: 0.85rem;
-        }
-
-        .status-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
-
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 600;
-        }
-
-        .dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background-color: var(--status-warn);
-            box-shadow: 0 0 8px var(--status-warn);
-        }
-
-        .dot.online {
-            background-color: var(--status-ok);
-            box-shadow: 0 0 8px var(--status-ok);
-        }
-
-        .dot.offline {
-            background-color: var(--status-err);
-            box-shadow: 0 0 8px var(--status-err);
-        }
-
-        .refresh-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: var(--text-main);
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .refresh-btn:hover {
-            background: rgba(255, 255, 255, 0.18);
-        }
-
-        .status-details {
-            color: var(--text-muted);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.78rem;
-            line-height: 1.45;
-            word-break: break-word;
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.1);
-        }
-
-        .status-details.error-text {
-            color: #fca5a5;
-        }
-
         .btn {
             display: block;
+            width: 100%;
             text-align: center;
             padding: 12px 20px;
             border-radius: 12px;
             text-decoration: none;
             font-weight: 600;
             font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
             transition: opacity 0.2s, transform 0.1s;
         }
 
@@ -263,6 +194,150 @@
         }
 
         .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        /* Модальное окно проверки посередине экрана */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 17, 0.78);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-window {
+            background: #13192b;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 24px;
+            max-width: 420px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+            transform: scale(0.95);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-overlay.active .modal-window {
+            transform: scale(1);
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            margin: 0 auto 18px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+        }
+
+        .status-icon.error {
+            display: flex;
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--status-err);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        .status-icon.success {
+            display: flex;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--status-ok);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .modal-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .modal-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .modal-error-code {
+            display: none;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            color: #fca5a5;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            word-break: break-word;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            padding: 11px 18px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            flex: 1;
+            transition: background 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-retry {
+            background: var(--accent-blue);
+            border: none;
+            color: #fff;
+            padding: 11px 18px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            flex: 1;
+            display: none;
+            transition: opacity 0.2s;
+        }
+
+        .btn-retry:hover {
             opacity: 0.9;
         }
 
@@ -289,7 +364,7 @@
             <a href="#projects">Проекты</a>
             <a href="https://lunar-meadow-278b.htmlkin.ru/" target="_blank">iCoreWinX Pro</a>
             <a href="https://marvelous-sopapillas-748827.netlify.app/" target="_blank">iMYMessenger</a>
-            <a href="https://imydisk-top.serveousercontent.com/" target="_blank">iMYDisk</a>
+            <a onclick="openDiskCheckModal()">iMYDisk</a>
         </nav>
     </header>
 
@@ -342,24 +417,29 @@
                         <li>Поддержка темной и светлой темы</li>
                         <li>Мгновенная синхронизация и статус онлайн</li>
                     </ul>
-
-                    <!-- Блок проверки статуса iMYDisk -->
-                    <div class="status-box">
-                        <div class="status-header">
-                            <div class="status-indicator">
-                                <span id="disk-dot" class="dot"></span>
-                                <span id="disk-status-text">Проверка сервера...</span>
-                            </div>
-                            <button type="button" class="refresh-btn" onclick="checkDiskStatus()">Обновить</button>
-                        </div>
-                        <div id="disk-details" class="status-details">Подключение к imydisk-top.serveousercontent.com...</div>
-                    </div>
                 </div>
-                <a href="https://imydisk-top.serveousercontent.com/" target="_blank" rel="noopener" class="btn btn-primary">Перейти в облако →</a>
+                <button type="button" class="btn btn-primary" onclick="openDiskCheckModal()">Открыть облако →</button>
             </article>
 
         </section>
     </main>
+
+    <!-- Модальное окно проверки доступности iMYDisk -->
+    <div id="disk-modal" class="modal-overlay">
+        <div class="modal-window">
+            <div id="modal-spinner" class="spinner"></div>
+            <div id="modal-icon" class="status-icon"></div>
+            
+            <h3 id="modal-title" class="modal-title">Проверка доступности iMYDisk...</h3>
+            <p id="modal-desc" class="modal-desc">Соединение с сервером облачного хранилища, пожалуйста, подождите.</p>
+            <div id="modal-error-code" class="modal-error-code"></div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-retry-btn" class="btn-retry" onclick="startDiskVerification()">Повторить</button>
+                <button type="button" class="btn-cancel" onclick="closeDiskCheckModal()">Отмена</button>
+            </div>
+        </div>
+    </div>
 
     <footer>
         <p>© 2026 iMyTech. Все права защищены.</p>
@@ -367,87 +447,170 @@
 
     <script>
         const DISK_URL = 'https://imydisk-top.serveousercontent.com/';
+        let currentAbortController = null;
+        let isModalOpen = false;
 
-        async function checkDiskStatus() {
-            const dot = document.getElementById('disk-dot');
-            const statusText = document.getElementById('disk-status-text');
-            const details = document.getElementById('disk-details');
+        function openDiskCheckModal() {
+            const modal = document.getElementById('disk-modal');
+            modal.classList.add('active');
+            isModalOpen = true;
+            startDiskVerification();
+        }
 
-            dot.className = 'dot';
-            statusText.textContent = 'Проверка соединения...';
-            details.className = 'status-details';
-            details.textContent = 'Отправка запроса к ' + DISK_URL;
-
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
-            const startTime = performance.now();
-
-            try {
-                const response = await fetch(DISK_URL, {
-                    method: 'GET',
-                    cache: 'no-store',
-                    signal: controller.signal
-                });
-                clearTimeout(timeoutId);
-                const ping = Math.round(performance.now() - startTime);
-
-                if (response.ok) {
-                    dot.className = 'dot online';
-                    statusText.textContent = `Онлайн (${ping} мс)`;
-                    details.textContent = `HTTP ${response.status} ${response.statusText || 'OK'} — Сервер доступен.`;
-                } else {
-                    dot.className = 'dot offline';
-                    statusText.textContent = `Ошибка HTTP ${response.status}`;
-                    details.className = 'status-details error-text';
-
-                    let reason = response.statusText || 'Неизвестная ошибка сервера';
-                    if (response.status === 502) reason = 'Bad Gateway (туннель Serveo активен, но локальный сервер iMYDisk выключен)';
-                    if (response.status === 503) reason = 'Service Unavailable (сервер временно недоступен или перегружен)';
-                    if (response.status === 504) reason = 'Gateway Timeout (сервер не успел ответить)';
-                    if (response.status === 404) reason = 'Not Found (туннель не найден или ссылка устарела)';
-
-                    details.textContent = `Код: ${response.status} — ${reason}`;
-                }
-            } catch (err) {
-                if (err.name !== 'AbortError') {
-                    try {
-                        const fallbackController = new AbortController();
-                        const fallbackTimeout = setTimeout(() => fallbackController.abort(), 6000);
-                        const fbStart = performance.now();
-
-                        await fetch(DISK_URL, {
-                            mode: 'no-cors',
-                            cache: 'no-store',
-                            signal: fallbackController.signal
-                        });
-                        clearTimeout(fallbackTimeout);
-                        const fbPing = Math.round(performance.now() - fbStart);
-
-                        dot.className = 'dot online';
-                        statusText.textContent = `Сервер отвечает (${fbPing} мс)`;
-                        details.textContent = 'Хост доступен (ответ получен в режиме no-cors). Если внутри видна ошибка 502, проверьте локальный запуск сервера.';
-                        return;
-                    } catch (networkErr) {
-                        err = networkErr;
-                    }
-                }
-
-                clearTimeout(timeoutId);
-                dot.className = 'dot offline';
-                statusText.textContent = 'Недоступен (Офлайн)';
-                details.className = 'status-details error-text';
-
-                if (err.name === 'AbortError') {
-                    details.textContent = 'Ошибка: Таймаут (ERR_CONNECTION_TIMED_OUT) — Сервер не ответил за 8 секунд.';
-                } else if (!navigator.onLine) {
-                    details.textContent = 'Ошибка: Нет подключения к интернету на вашем устройстве.';
-                } else {
-                    details.textContent = `Сетевая ошибка: ${err.message} (возможно, DNS не найден, SSL-ошибка или туннель закрыт).`;
-                }
+        function closeDiskCheckModal() {
+            const modal = document.getElementById('disk-modal');
+            modal.classList.remove('active');
+            isModalOpen = false;
+            if (currentAbortController) {
+                currentAbortController.abort();
+                currentAbortController = null;
             }
         }
 
-        window.addEventListener('DOMContentLoaded', checkDiskStatus);
+        function showModalLoading() {
+            document.getElementById('modal-spinner').style.display = 'block';
+            const icon = document.getElementById('modal-icon');
+            icon.style.display = 'none';
+            icon.className = 'status-icon';
+            
+            document.getElementById('modal-title').textContent = 'Проверка доступности iMYDisk...';
+            document.getElementById('modal-desc').textContent = 'Соединение с сервером облачного хранилища, пожалуйста, подождите.';
+            
+            const errBox = document.getElementById('modal-error-code');
+            errBox.style.display = 'none';
+            errBox.textContent = '';
+
+            document.getElementById('modal-retry-btn').style.display = 'none';
+        }
+
+        function showModalSuccess() {
+            if (!isModalOpen) return;
+            document.getElementById('modal-spinner').style.display = 'none';
+            const icon = document.getElementById('modal-icon');
+            icon.textContent = '✓';
+            icon.className = 'status-icon success';
+            icon.style.display = 'flex';
+
+            document.getElementById('modal-title').textContent = 'Сервер доступен!';
+            document.getElementById('modal-desc').textContent = 'Перенаправляем в облако iMYDisk...';
+
+            setTimeout(() => {
+                if (isModalOpen) {
+                    window.location.href = DISK_URL;
+                }
+            }, 600);
+        }
+
+        function showModalError(technicalDetail) {
+            if (!isModalOpen) return;
+            document.getElementById('modal-spinner').style.display = 'none';
+            const icon = document.getElementById('modal-icon');
+            icon.textContent = '✕';
+            icon.className = 'status-icon error';
+            icon.style.display = 'flex';
+
+            document.getElementById('modal-title').textContent = 'Сайт не работает / Тех. работы';
+            document.getElementById('modal-desc').textContent = 'Сервер облачного хранилища iMYDisk сейчас недоступен. Попробуйте зайти позже.';
+
+            const errBox = document.getElementById('modal-error-code');
+            errBox.textContent = technicalDetail;
+            errBox.style.display = 'block';
+
+            document.getElementById('modal-retry-btn').style.display = 'block';
+        }
+
+        function formatHttpError(code) {
+            const descriptions = {
+                400: 'HTTP ERROR 400 (Bad Request)',
+                403: 'HTTP ERROR 403 (Forbidden — доступ запрещен)',
+                404: 'HTTP ERROR 404 (Not Found — туннель не найден)',
+                500: 'HTTP ERROR 500 (Внутренняя ошибка сервера)',
+                502: 'HTTP ERROR 502 (Bad Gateway — сервер iMYDisk выключен)',
+                503: 'HTTP ERROR 503 (Service Unavailable — тех. работы)',
+                504: 'HTTP ERROR 504 (Gateway Timeout — нет ответа от сервера)'
+            };
+            return descriptions[code] || `HTTP ERROR ${code}`;
+        }
+
+        async function startDiskVerification() {
+            if (currentAbortController) {
+                currentAbortController.abort();
+            }
+            currentAbortController = new AbortController();
+            const signal = currentAbortController.signal;
+
+            showModalLoading();
+
+            // 1. Прямая проверка (если сервер отдает CORS-заголовки)
+            try {
+                const timer = setTimeout(() => currentAbortController.abort(), 5000);
+                const res = await fetch(DISK_URL, { cache: 'no-store', signal });
+                clearTimeout(timer);
+
+                if (res.ok) {
+                    showModalSuccess();
+                } else {
+                    showModalError(formatHttpError(res.status));
+                }
+                return;
+            } catch (err) {
+                if (err.name === 'AbortError' && !isModalOpen) return;
+            }
+
+            // 2. Проверка через AllOrigins (определяет точный код 502, 404, 503 и др.)
+            try {
+                currentAbortController = new AbortController();
+                const proxyTimer = setTimeout(() => currentAbortController.abort(), 9000);
+                const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(DISK_URL)}&_=${Date.now()}`;
+                
+                const proxyRes = await fetch(proxyUrl, { cache: 'no-store', signal: currentAbortController.signal });
+                clearTimeout(proxyTimer);
+
+                if (proxyRes.ok) {
+                    const data = await proxyRes.json();
+                    if (data && data.status && typeof data.status.http_code === 'number') {
+                        const code = data.status.http_code;
+                        if (code >= 200 && code < 400) {
+                            showModalSuccess();
+                        } else if (code === 0) {
+                            showModalError('ERR_CONNECTION_REFUSED — Сервер не отвечает');
+                        } else {
+                            showModalError(formatHttpError(code));
+                        }
+                        return;
+                    }
+                }
+            } catch (err) {
+                if (err.name === 'AbortError' && !isModalOpen) return;
+            }
+
+            // 3. Резервная проверка через CorsProxy.io
+            try {
+                currentAbortController = new AbortController();
+                const fbTimer = setTimeout(() => currentAbortController.abort(), 8000);
+                const fallbackUrl = `https://corsproxy.io/?${encodeURIComponent(DISK_URL)}`;
+                
+                const fbRes = await fetch(fallbackUrl, { cache: 'no-store', signal: currentAbortController.signal });
+                clearTimeout(fbTimer);
+
+                if (fbRes.ok) {
+                    showModalSuccess();
+                } else {
+                    showModalError(formatHttpError(fbRes.status));
+                }
+                return;
+            } catch (err) {
+                if (err.name === 'AbortError' && !isModalOpen) return;
+
+                if (!navigator.onLine) {
+                    showModalError('ERR_INTERNET_DISCONNECTED — Нет подключения к интернету');
+                } else if (err.name === 'AbortError') {
+                    showModalError('ERR_CONNECTION_TIMED_OUT — Превышено время ожидания');
+                } else {
+                    showModalError(`ERR_FAILED — Сервер недоступен (${err.message})`);
+                }
+            }
+        }
     </script>
 
 </body>
