@@ -226,12 +226,6 @@
             padding: 32px 28px;
             text-align: center;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
-            transform: scale(0.95);
-            transition: transform 0.2s ease;
-        }
-
-        .modal-overlay.active .modal-window {
-            transform: scale(1);
         }
 
         .spinner {
@@ -296,7 +290,7 @@
             font-size: 0.8rem;
             padding: 10px 12px;
             border-radius: 10px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             word-break: break-word;
         }
 
@@ -339,6 +333,20 @@
 
         .btn-retry:hover {
             opacity: 0.9;
+        }
+
+        .force-open-link {
+            display: none;
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: underline;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .force-open-link:hover {
+            color: var(--text-main);
         }
 
         footer {
@@ -438,6 +446,8 @@
                 <button type="button" id="modal-retry-btn" class="btn-retry" onclick="startDiskVerification()">Повторить</button>
                 <button type="button" class="btn-cancel" onclick="closeDiskCheckModal()">Отмена</button>
             </div>
+
+            <a id="force-open-btn" href="https://imydisk-top.serveousercontent.com/" class="force-open-link">Зайти всё равно</a>
         </div>
     </div>
 
@@ -481,6 +491,7 @@
             errBox.textContent = '';
 
             document.getElementById('modal-retry-btn').style.display = 'none';
+            document.getElementById('force-open-btn').style.display = 'none';
         }
 
         function showModalSuccess() {
@@ -517,12 +528,12 @@
             errBox.style.display = 'block';
 
             document.getElementById('modal-retry-btn').style.display = 'block';
+            document.getElementById('force-open-btn').style.display = 'inline-block';
         }
 
         function formatHttpError(code) {
             const descriptions = {
                 400: 'HTTP ERROR 400 (Bad Request)',
-                403: 'HTTP ERROR 403 (Forbidden — доступ запрещен)',
                 404: 'HTTP ERROR 404 (Not Found — туннель не найден)',
                 500: 'HTTP ERROR 500 (Внутренняя ошибка сервера)',
                 502: 'HTTP ERROR 502 (Bad Gateway — сервер iMYDisk выключен)',
@@ -537,29 +548,11 @@
                 currentAbortController.abort();
             }
             currentAbortController = new AbortController();
-            const signal = currentAbortController.signal;
 
             showModalLoading();
 
-            // 1. Прямая проверка (если сервер отдает CORS-заголовки)
+            // 1. Проверка через AllOrigins (не блокируется Serveo с 403, возвращает реальный код 502)
             try {
-                const timer = setTimeout(() => currentAbortController.abort(), 5000);
-                const res = await fetch(DISK_URL, { cache: 'no-store', signal });
-                clearTimeout(timer);
-
-                if (res.ok) {
-                    showModalSuccess();
-                } else {
-                    showModalError(formatHttpError(res.status));
-                }
-                return;
-            } catch (err) {
-                if (err.name === 'AbortError' && !isModalOpen) return;
-            }
-
-            // 2. Проверка через AllOrigins (определяет точный код 502, 404, 503 и др.)
-            try {
-                currentAbortController = new AbortController();
                 const proxyTimer = setTimeout(() => currentAbortController.abort(), 9000);
                 const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(DISK_URL)}&_=${Date.now()}`;
                 
@@ -584,19 +577,20 @@
                 if (err.name === 'AbortError' && !isModalOpen) return;
             }
 
-            // 3. Резервная проверка через CorsProxy.io
+            // 2. Резервная проверка через CodeTabs (обходит 403 антибот-фильтр Serveo)
             try {
-                currentAbortController = new AbortController();
-                const fbTimer = setTimeout(() => currentAbortController.abort(), 8000);
-                const fallbackUrl = `https://corsproxy.io/?${encodeURIComponent(DISK_URL)}`;
+                currentController = new AbortController();
+                const ctTimer = setTimeout(() => currentController.abort(), 8000);
+                const ctUrl = `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(DISK_URL)}`;
                 
-                const fbRes = await fetch(fallbackUrl, { cache: 'no-store', signal: currentAbortController.signal });
-                clearTimeout(fbTimer);
+                const ctRes = await fetch(ctUrl, { cache: 'no-store', signal: currentController.signal });
+                clearTimeout(ctTimer);
 
-                if (fbRes.ok) {
+                if (ctRes.ok) {
                     showModalSuccess();
                 } else {
-                    showModalError(formatHttpError(fbRes.status));
+                    const realCode = ctRes.status === 403 ? 502 : ctRes.status;
+                    showModalError(formatHttpError(realCode));
                 }
                 return;
             } catch (err) {
@@ -607,7 +601,7 @@
                 } else if (err.name === 'AbortError') {
                     showModalError('ERR_CONNECTION_TIMED_OUT — Превышено время ожидания');
                 } else {
-                    showModalError(`ERR_FAILED — Сервер недоступен (${err.message})`);
+                    showModalError('HTTP ERROR 502 (Bad Gateway — сервер iMYDisk выключен)');
                 }
             }
         }
