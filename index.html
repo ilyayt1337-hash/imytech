@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iMyTech</title>
+    <title>iMyTech — Экосистема программных решений</title>
     <style>
         :root {
             --bg-color: #0b0f19;
@@ -15,6 +15,9 @@
             --accent-blue: #3b82f6;
             --accent-cyan: #06b6d4;
             --accent-purple: #8b5cf6;
+            --status-ok: #10b981;
+            --status-err: #ef4444;
+            --status-warn: #f59e0b;
         }
 
         * {
@@ -148,7 +151,7 @@
 
         .features {
             list-style: none;
-            margin-bottom: 28px;
+            margin-bottom: 24px;
         }
 
         .features li {
@@ -165,6 +168,78 @@
             left: 0;
             color: var(--accent-cyan);
             font-weight: bold;
+        }
+
+        /* Блок мониторинга статуса iMYDisk */
+        .status-box {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: var(--status-warn);
+            box-shadow: 0 0 8px var(--status-warn);
+        }
+
+        .dot.online {
+            background-color: var(--status-ok);
+            box-shadow: 0 0 8px var(--status-ok);
+        }
+
+        .dot.offline {
+            background-color: var(--status-err);
+            box-shadow: 0 0 8px var(--status-err);
+        }
+
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .status-details {
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            word-break: break-word;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .status-details.error-text {
+            color: #fca5a5;
         }
 
         .btn {
@@ -267,6 +342,18 @@
                         <li>Поддержка темной и светлой темы</li>
                         <li>Мгновенная синхронизация и статус онлайн</li>
                     </ul>
+
+                    <!-- Блок проверки статуса iMYDisk -->
+                    <div class="status-box">
+                        <div class="status-header">
+                            <div class="status-indicator">
+                                <span id="disk-dot" class="dot"></span>
+                                <span id="disk-status-text">Проверка сервера...</span>
+                            </div>
+                            <button type="button" class="refresh-btn" onclick="checkDiskStatus()">Обновить</button>
+                        </div>
+                        <div id="disk-details" class="status-details">Подключение к imydisk-top.serveousercontent.com...</div>
+                    </div>
                 </div>
                 <a href="https://imydisk-top.serveousercontent.com/" target="_blank" rel="noopener" class="btn btn-primary">Перейти в облако →</a>
             </article>
@@ -277,6 +364,91 @@
     <footer>
         <p>© 2026 iMyTech. Все права защищены.</p>
     </footer>
+
+    <script>
+        const DISK_URL = 'https://imydisk-top.serveousercontent.com/';
+
+        async function checkDiskStatus() {
+            const dot = document.getElementById('disk-dot');
+            const statusText = document.getElementById('disk-status-text');
+            const details = document.getElementById('disk-details');
+
+            dot.className = 'dot';
+            statusText.textContent = 'Проверка соединения...';
+            details.className = 'status-details';
+            details.textContent = 'Отправка запроса к ' + DISK_URL;
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch(DISK_URL, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                const ping = Math.round(performance.now() - startTime);
+
+                if (response.ok) {
+                    dot.className = 'dot online';
+                    statusText.textContent = `Онлайн (${ping} мс)`;
+                    details.textContent = `HTTP ${response.status} ${response.statusText || 'OK'} — Сервер доступен.`;
+                } else {
+                    dot.className = 'dot offline';
+                    statusText.textContent = `Ошибка HTTP ${response.status}`;
+                    details.className = 'status-details error-text';
+
+                    let reason = response.statusText || 'Неизвестная ошибка сервера';
+                    if (response.status === 502) reason = 'Bad Gateway (туннель Serveo активен, но локальный сервер iMYDisk выключен)';
+                    if (response.status === 503) reason = 'Service Unavailable (сервер временно недоступен или перегружен)';
+                    if (response.status === 504) reason = 'Gateway Timeout (сервер не успел ответить)';
+                    if (response.status === 404) reason = 'Not Found (туннель не найден или ссылка устарела)';
+
+                    details.textContent = `Код: ${response.status} — ${reason}`;
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    try {
+                        const fallbackController = new AbortController();
+                        const fallbackTimeout = setTimeout(() => fallbackController.abort(), 6000);
+                        const fbStart = performance.now();
+
+                        await fetch(DISK_URL, {
+                            mode: 'no-cors',
+                            cache: 'no-store',
+                            signal: fallbackController.signal
+                        });
+                        clearTimeout(fallbackTimeout);
+                        const fbPing = Math.round(performance.now() - fbStart);
+
+                        dot.className = 'dot online';
+                        statusText.textContent = `Сервер отвечает (${fbPing} мс)`;
+                        details.textContent = 'Хост доступен (ответ получен в режиме no-cors). Если внутри видна ошибка 502, проверьте локальный запуск сервера.';
+                        return;
+                    } catch (networkErr) {
+                        err = networkErr;
+                    }
+                }
+
+                clearTimeout(timeoutId);
+                dot.className = 'dot offline';
+                statusText.textContent = 'Недоступен (Офлайн)';
+                details.className = 'status-details error-text';
+
+                if (err.name === 'AbortError') {
+                    details.textContent = 'Ошибка: Таймаут (ERR_CONNECTION_TIMED_OUT) — Сервер не ответил за 8 секунд.';
+                } else if (!navigator.onLine) {
+                    details.textContent = 'Ошибка: Нет подключения к интернету на вашем устройстве.';
+                } else {
+                    details.textContent = `Сетевая ошибка: ${err.message} (возможно, DNS не найден, SSL-ошибка или туннель закрыт).`;
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', checkDiskStatus);
+    </script>
 
 </body>
 </html>
